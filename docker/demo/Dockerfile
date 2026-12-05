@@ -10,14 +10,16 @@
 #   + SQLite    (file-backed DB baked into the image — no external service)
 #   + fixtures  (the default Sylius sample data, loaded at build time)
 #
-# Dependencies are resolved at build time for the Symfony line given by SYMFONY_VERSION
-# (Flex reads it from extra.symfony.require), so the same Dockerfile produces one image per
-# supported Symfony line (Sylius 2.x core requires ^6.4 || ^7.4). Build context is
+# Dependencies are resolved at build time for the Sylius line given by SYLIUS_VERSION
+# (default ~2.2.0) and the Symfony line given by SYMFONY_VERSION (Flex reads it from
+# extra.symfony.require), so the same Dockerfile produces one image per supported
+# Sylius/Symfony pair (Sylius 2.x core requires ^6.4 || ^7.4). Build context is
 # the repo root; vendor/ is resolved fresh (it is excluded via .dockerignore).
 #
 # Build (from a clone of this repository):
 #   docker build -f docker/demo/Dockerfile \
-#     --build-arg SYMFONY_VERSION="7.4.*" -t emagma/owp-demo .
+#     --build-arg SYLIUS_VERSION="~2.2.0" --build-arg SYMFONY_VERSION="7.4.*" \
+#     -t emagma/owp-demo .
 #
 # Run:
 #   docker run --rm -p 8080:80 -p 8025:8025 emagma/owp-demo
@@ -44,6 +46,10 @@ FROM dunglas/frankenphp:${FRANKENPHP_VERSION}-php${PHP_VERSION}
 # Which Symfony line to resolve. Sylius 2.x allows ^6.4 || ^7.4; Flex pins the rest.
 ARG SYMFONY_VERSION=7.4.*
 ENV SYMFONY_VERSION=${SYMFONY_VERSION}
+
+# Which Sylius line to resolve (a Composer constraint). See the RUN step below for why 2.2.
+ARG SYLIUS_VERSION=~2.2.0
+ENV SYLIUS_VERSION=${SYLIUS_VERSION}
 
 # SQLite driver + the extensions Sylius needs.
 COPY --from=php_extension_installer /usr/bin/install-php-extensions /usr/local/bin/
@@ -81,8 +87,9 @@ COPY . /app
 # Resolve deps for the requested Symfony line → build front-end assets → provision the baked
 # SQLite database. The schema is created from ORM metadata (doctrine:schema:create) because the
 # core + plugin migrations target MySQL/MariaDB and PostgreSQL, and each skips on any other
-# platform — so on SQLite a migrate run would succeed and create nothing. node_modules + caches
-# are dropped after.
+# platform — so on SQLite a migrate run would succeed and create nothing. There is no
+# doctrine:database:create step: SQLite has no CREATE DATABASE (DBAL 4 throws on it), and the
+# file is created on first connection by schema:create. node_modules + caches are dropped after.
 #
 # doctrine/orm is capped below 3.6.8 for the demo build only: 3.6.8 added
 # GenerateSchemaEventArgs::setSchema(), which throws unless doctrine/dbal ^4.5 is installed —
@@ -91,17 +98,23 @@ COPY . /app
 # method_exists($event, 'setSchema'), so pinning ORM to <3.6.8 makes the guard false and the
 # listener falls back to its DBAL 3-compatible schema backfill. Scoped to the demo Dockerfile
 # to keep the plugin's public composer.json unchanged.
+#
+# sylius/sylius is pinned to SYLIUS_VERSION (default ~2.2.0), also only in the demo build: left free,
+# Composer picks the newest line the plugin allows. Sylius 2.3's @sylius-ui/admin requires
+# Node ^22.13.0 || >=24.0, which the NODEJS_VERSION default (20) does not meet, so
+# `yarn install --frozen-lockfile` fails. 2.2 is the line the e2e bridge targets. A 2.3 image
+# needs both --build-arg SYLIUS_VERSION="~2.3.0" and --build-arg NODEJS_VERSION=24.
 RUN set -eux; \
     rm -rf vendor var/cache/* var/log/*; \
     composer config extra.symfony.require "${SYMFONY_VERSION}"; \
     composer require --dev --no-update 'doctrine/orm:>=3.6,<3.6.8'; \
+    composer require --no-update "sylius/sylius:${SYLIUS_VERSION}"; \
     composer update --no-interaction --no-progress --prefer-dist --no-scripts --no-security-blocking; \
     APP=vendor/sylius/test-application; \
     yarn --cwd "$APP" install --frozen-lockfile; \
     yarn --cwd "$APP" encore production; \
     vendor/bin/console cache:clear --no-interaction; \
     vendor/bin/console assets:install "$APP/public" --no-interaction; \
-    vendor/bin/console doctrine:database:create --no-interaction; \
     vendor/bin/console doctrine:schema:create --no-interaction; \
     vendor/bin/console sylius:fixtures:load default --no-interaction; \
     composer clear-cache; \
