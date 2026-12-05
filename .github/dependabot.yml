@@ -12,6 +12,16 @@ updates:
     # should be bumped here.
     allow:
       - dependency-type: development
+    # Dev tooling must still install on the plugin's floor (Sylius 2.2, PHP 8.2). These
+    # ceilings follow what Sylius 2.2 itself uses: phpunit ^11.5 (12 needs PHP 8.3) and
+    # page-object-extension ^0.3 (0.4 needs PHP 8.3; Sylius 2.3 is still on ^0.3, and the
+    # plugin's Behat setup loads Sylius's own page classes, built on 0.3). Raise them when
+    # the floor moves to Sylius 2.3 / PHP 8.3.
+    ignore:
+      - dependency-name: phpunit/phpunit
+        versions: [">=12"]
+      - dependency-name: friends-of-behat/page-object-extension
+        versions: [">=0.4"]
 
   - package-ecosystem: github-actions
     directory: /
