@@ -14,7 +14,6 @@ namespace Tests\Emagma\SyliusOrderWithdrawalPlugin\Unit\DependencyInjection;
 use Emagma\SyliusOrderWithdrawalPlugin\DependencyInjection\EmagmaSyliusOrderWithdrawalExtension;
 use Emagma\SyliusOrderWithdrawalPlugin\EventListener\WithdrawalRequestRateLimitListener;
 use PHPUnit\Framework\TestCase;
-use Sylius\Bundle\CoreBundle\SyliusCoreBundle;
 use Symfony\Component\DependencyInjection\Compiler\RemoveUnusedDefinitionsPass;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 
@@ -115,22 +114,22 @@ final class EmagmaSyliusOrderWithdrawalExtensionTest extends TestCase
         self::assertTrue($mapping['is_bundle']);
     }
 
-    /**
-     * Repeats the '2.2.0' and '>=' literals rather than importing the predicate, so changing
-     * either in the extension fails here. One run covers one branch; ci.yml runs 2.0, 2.1 and
-     * 2.2, so the matrix covers both.
-     */
-    public function testTheRealExtensionPicksTheHookMatchingTheInstalledSyliusVersion(): void
+    public function testItRegistersTheFooterLinkInTheHelpLinksMenu(): void
     {
         $container = new ContainerBuilder();
 
         (new EmagmaSyliusOrderWithdrawalExtension())->prepend($container);
 
-        $expectedKey = version_compare(SyliusCoreBundle::VERSION, '2.2.0', '>=')
-            ? 'sylius_shop.base.footer.content.menu.help_links'
-            : 'sylius_shop.base.footer.content';
+        $hooks = $this->twigHooks($container);
 
-        self::assertArrayHasKey($expectedKey, $this->twigHooks($container));
+        self::assertSame(
+            [
+                'template' => '@EmagmaSyliusOrderWithdrawalPlugin/shop/footer/_withdrawal_request_link.html.twig',
+                'priority' => -100,
+            ],
+            $hooks['sylius_shop.base.footer.content.menu.help_links']['emagma_withdrawal_request'],
+        );
+        self::assertArrayNotHasKey('sylius_shop.base.footer.content', $hooks);
     }
 
     /**

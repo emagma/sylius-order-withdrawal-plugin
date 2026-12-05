@@ -205,10 +205,9 @@ bin/console doctrine:query:sql "SELECT COUNT(*) FROM emagma_order_withdrawal_req
 <details>
 <summary><strong>If something doesn't show up</strong></summary>
 
-**The footer link doesn't appear.** It is injected through a Twig hook chosen by the installed
-Sylius version — `sylius_shop.base.footer.content.menu.help_links` on Sylius 2.2 and later,
-`sylius_shop.base.footer.content` before that. If your theme overrides the shop footer without
-rendering that hook, add the link yourself:
+**The footer link doesn't appear.** It is injected through the
+`sylius_shop.base.footer.content.menu.help_links` Twig hook. If your theme overrides the shop
+footer without rendering that hook, add the link yourself:
 
 ```twig
 <a href="{{ path('emagma_sylius_order_withdrawal_shop_request') }}">
