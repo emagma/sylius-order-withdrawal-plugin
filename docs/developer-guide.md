@@ -349,16 +349,11 @@ Drop a file at the same relative path under
 | Override | Changes |
 | --- | --- |
 | `shop/withdrawal_request/request.html.twig` | the storefront form page |
-| `shop/footer/_withdrawal_request_link.html.twig` | the footer link on Sylius 2.2 and later |
-| `shop/footer/_withdrawal_request.html.twig` | the footer link before Sylius 2.2 |
+| `shop/footer/_withdrawal_request_link.html.twig` | the footer link |
 | `admin/withdrawal_request/show/content.html.twig` | the admin detail page and buttons |
 | `admin/withdrawal_request/grid/field/state.html.twig` | the status badge |
 | `admin/withdrawal_request/grid/field/scope.html.twig` | the scope column |
 | `email/{acknowledgement,notification,confirmation}.html.twig` | the emails |
-
-The two footer templates exist because the markup differs between the hooks the plugin targets: the
-2.2+ one is a bare `<a>` dropped into the help-links menu, the pre-2.2 one carries its own footer
-column. Override whichever matches your Sylius line.
 
 The storefront form template has a `sector_conditions` block you can fill without replacing the
 whole template — extend with `@!EmagmaSyliusOrderWithdrawalPlugin/...` (the `@!` prefix targets
@@ -379,19 +374,12 @@ get a template-not-found or an infinite extend loop:
 ### Moving or removing the footer link
 
 The link is registered as a Twig hookable from the plugin's DI extension
-(`prependFooterHook()`), not from a YAML file, because **the hook to use depends on the installed
-Sylius version**. Sylius 2.2 split the footer's "help links" column into its own hookable menu:
-
-| Installed Sylius | Hook | Priority | Template |
-| --- | --- | --- | --- |
-| `>= 2.2` | `sylius_shop.base.footer.content.menu.help_links` | `-100` | `_withdrawal_request_link.html.twig` |
-| `< 2.2` | `sylius_shop.base.footer.content` | `150` | `_withdrawal_request.html.twig` |
-
-The plugin picks between them automatically, so **reconfigure the one that matches your Sylius
-version** — configuring the other silently does nothing:
+(`prependFooterHook()`): `emagma_withdrawal_request` on the footer's help-links menu,
+`sylius_shop.base.footer.content.menu.help_links`, at priority `-100`, rendering
+`_withdrawal_request_link.html.twig`. Reconfigure it like any other hookable:
 
 ```yaml
-# config/packages/sylius_twig_hooks.yaml — Sylius 2.2 and later
+# config/packages/sylius_twig_hooks.yaml
 sylius_twig_hooks:
     hooks:
         # remove it from the footer
@@ -404,15 +392,6 @@ sylius_twig_hooks:
             withdrawal_request:
                 template: '@EmagmaSyliusOrderWithdrawalPlugin/shop/footer/_withdrawal_request_link.html.twig'
                 priority: 0
-```
-
-```yaml
-# config/packages/sylius_twig_hooks.yaml — before Sylius 2.2
-sylius_twig_hooks:
-    hooks:
-        'sylius_shop.base.footer.content':
-            emagma_withdrawal_request:
-                enabled: false
 ```
 
 ### Emails and recipients

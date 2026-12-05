@@ -138,7 +138,7 @@ writing, and does not get lost.
 | | Version |
 | --- | --- |
 | PHP | `^8.2` |
-| Sylius | `~2.0.0 \|\| ~2.1.0 \|\| ~2.2.0 \|\| ~2.3.0` |
+| Sylius | `~2.2.0 \|\| ~2.3.0` |
 | Symfony | `7.4` (or `6.4`; `8.0` on Sylius 2.3 with PHP 8.4+) |
 | Database | MySQL / MariaDB / PostgreSQL — the same platforms Sylius core supports. Two migrations ship, one per platform, each skipping on the other. |
 | DB connection charset | **MySQL/MariaDB only:** `utf8mb4` — a `utf8`/`utf8mb3` DBAL connection will reject 4-byte characters (emoji, many CJK) even though the plugin's own table is `utf8mb4`. PostgreSQL databases are UTF-8 throughout, so nothing to configure. |
@@ -205,10 +205,9 @@ bin/console doctrine:query:sql "SELECT COUNT(*) FROM emagma_order_withdrawal_req
 <details>
 <summary><strong>If something doesn't show up</strong></summary>
 
-**The footer link doesn't appear.** It is injected through a Twig hook chosen by the installed
-Sylius version — `sylius_shop.base.footer.content.menu.help_links` on Sylius 2.2 and later,
-`sylius_shop.base.footer.content` before that. If your theme overrides the shop footer without
-rendering that hook, add the link yourself:
+**The footer link doesn't appear.** It is injected through the
+`sylius_shop.base.footer.content.menu.help_links` Twig hook. If your theme overrides the shop
+footer without rendering that hook, add the link yourself:
 
 ```twig
 <a href="{{ path('emagma_sylius_order_withdrawal_shop_request') }}">

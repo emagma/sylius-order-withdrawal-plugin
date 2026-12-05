@@ -13,7 +13,6 @@ namespace Emagma\SyliusOrderWithdrawalPlugin\DependencyInjection;
 
 use LogicException;
 use Sylius\Bundle\CoreBundle\DependencyInjection\PrependDoctrineMigrationsTrait;
-use Sylius\Bundle\CoreBundle\SyliusCoreBundle;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Extension\Extension;
@@ -118,44 +117,17 @@ final class EmagmaSyliusOrderWithdrawalExtension extends Extension implements Pr
         ]);
     }
 
-    /**
-     * Sylius 2.2 split the footer "help links" column into its own hookable menu.
-     */
     private function prependFooterHook(ContainerBuilder $container): void
     {
-        if ($this->supportsFooterHelpLinksHook()) {
-            $container->prependExtensionConfig('sylius_twig_hooks', [
-                'hooks' => [
-                    'sylius_shop.base.footer.content.menu.help_links' => [
-                        'emagma_withdrawal_request' => [
-                            'template' => '@EmagmaSyliusOrderWithdrawalPlugin/shop/footer/_withdrawal_request_link.html.twig',
-                            'priority' => -100,
-                        ],
-                    ],
-                ],
-            ]);
-
-            return;
-        }
-
         $container->prependExtensionConfig('sylius_twig_hooks', [
             'hooks' => [
-                'sylius_shop.base.footer.content' => [
+                'sylius_shop.base.footer.content.menu.help_links' => [
                     'emagma_withdrawal_request' => [
-                        'template' => '@EmagmaSyliusOrderWithdrawalPlugin/shop/footer/_withdrawal_request.html.twig',
-                        'priority' => 150,
+                        'template' => '@EmagmaSyliusOrderWithdrawalPlugin/shop/footer/_withdrawal_request_link.html.twig',
+                        'priority' => -100,
                     ],
                 ],
             ],
         ]);
-    }
-
-    /**
-     * Not InstalledVersions: Composer reports a dev checkout as "dev-main", which
-     * version_compare ranks below every release, so Sylius 2.2 would take the pre-2.2 branch.
-     */
-    private function supportsFooterHelpLinksHook(): bool
-    {
-        return version_compare(SyliusCoreBundle::VERSION, '2.2.0', '>=');
     }
 }

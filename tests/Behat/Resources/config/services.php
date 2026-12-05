@@ -22,7 +22,7 @@ use Tests\Emagma\SyliusOrderWithdrawalPlugin\Behat\Page\Shop\ShopHomePage;
 
 return static function (ContainerConfigurator $container): void {
     // The core Sylius Behat services. Sylius 2.3 moved them to services.php and kept services.xml
-    // as a shim, which Symfony 8 can no longer load; Sylius 2.0–2.2 ship only services.xml.
+    // as a shim, which Symfony 8 can no longer load; Sylius 2.2 ships only services.xml.
     $syliusBehatConfig = __DIR__ . '/../../../../vendor/sylius/sylius/src/Sylius/Behat/Resources/config';
     $container->import(
         file_exists($syliusBehatConfig . '/services.php')
