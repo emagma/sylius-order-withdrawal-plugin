@@ -109,9 +109,10 @@ jobs:
           path: etc/build
           if-no-files-found: ignore
 
-  # No assets or Node: `yarn encore dev` exits 1 on Sylius 2.0, and the API suites render no Twig.
+  # The lowest API Platform the plugin can meet: Sylius 2.2, its floor, requires ^4.2.1.
+  # No assets or Node: the API suites render no Twig.
   api-platform-floor:
-    name: Behat (API suites, API Platform 4.0 floor)
+    name: Behat (API suites, API Platform 4.2 floor)
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -145,37 +146,37 @@ jobs:
           coverage: none
           tools: composer:v2
 
-      - name: Select Sylius 2.0, Symfony 6.4 and API Platform 4.0
+      - name: Select Sylius 2.2, Symfony 6.4 and API Platform 4.2
         run: |
-          composer require sylius/sylius:"2.0.*" --no-update --no-interaction
+          composer require sylius/sylius:"2.2.*" --no-update --no-interaction
           composer config extra.symfony.require "6.4.*"
           composer require --no-update --no-interaction \
-            api-platform/doctrine-common:"4.0.*" \
-            api-platform/doctrine-orm:"4.0.*" \
-            api-platform/documentation:"4.0.*" \
-            api-platform/http-cache:"4.0.*" \
-            api-platform/hydra:"4.0.*" \
-            api-platform/json-schema:"4.0.*" \
-            api-platform/jsonld:"4.0.*" \
-            api-platform/metadata:"4.0.*" \
-            api-platform/openapi:"4.0.*" \
-            api-platform/serializer:"4.0.*" \
-            api-platform/state:"4.0.*" \
-            api-platform/symfony:"4.0.*" \
-            api-platform/validator:"4.0.*"
+            api-platform/doctrine-common:"4.2.*" \
+            api-platform/doctrine-orm:"4.2.*" \
+            api-platform/documentation:"4.2.*" \
+            api-platform/http-cache:"4.2.*" \
+            api-platform/hydra:"4.2.*" \
+            api-platform/json-schema:"4.2.*" \
+            api-platform/jsonld:"4.2.*" \
+            api-platform/metadata:"4.2.*" \
+            api-platform/openapi:"4.2.*" \
+            api-platform/serializer:"4.2.*" \
+            api-platform/state:"4.2.*" \
+            api-platform/symfony:"4.2.*" \
+            api-platform/validator:"4.2.*"
 
       - name: Install dependencies
         run: composer update --no-interaction --no-progress --prefer-dist --no-scripts
 
-      - name: Check that every API Platform package resolved to 4.0
+      - name: Check that every API Platform package resolved to 4.2
         run: |
           composer show 'api-platform/*'
           # shellcheck disable=SC2016
           composer show 'api-platform/*' --format=json | php -r '
             $installed = json_decode(stream_get_contents(STDIN), true)["installed"] ?? [];
             if ([] === $installed) { fwrite(STDERR, "No api-platform/* package installed.\n"); exit(1); }
-            $bad = array_filter($installed, static fn (array $p): bool => 1 !== preg_match("/^v?4\.0\./", $p["version"]));
-            foreach ($bad as $p) { fwrite(STDERR, sprintf("%s resolved to %s, expected 4.0.*\n", $p["name"], $p["version"])); }
+            $bad = array_filter($installed, static fn (array $p): bool => 1 !== preg_match("/^v?4\.2\./", $p["version"]));
+            foreach ($bad as $p) { fwrite(STDERR, sprintf("%s resolved to %s, expected 4.2.*\n", $p["name"], $p["version"])); }
             exit([] === $bad ? 0 : 1);
           '
 
