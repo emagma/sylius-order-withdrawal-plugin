@@ -37,10 +37,22 @@ docker build -f docker/demo/Dockerfile --build-arg SYMFONY_VERSION="7.4.*" -t em
 docker build -f docker/demo/Dockerfile --build-arg SYMFONY_VERSION="6.4.*" -t emagma/owp-demo:sf64 .
 ```
 
+### Choosing a Sylius line
+
+`SYLIUS_VERSION` is a Composer constraint for `sylius/sylius`, default `~2.2.0`. Left unpinned,
+Composer would pick the newest line the plugin allows. Sylius 2.3's admin assets need Node
+`^22.13.0 || >=24.0`, so a 2.3 image also needs a newer Node:
+
+```bash
+docker build -f docker/demo/Dockerfile --build-arg SYLIUS_VERSION="~2.3.0" \
+  --build-arg NODEJS_VERSION=24 --build-arg SYMFONY_VERSION="7.4.*" -t emagma/owp-demo:2.3 .
+```
+
 ### Build args
 
 | Arg | Default | |
 | --- | --- | --- |
+| `SYLIUS_VERSION` | `~2.2.0` | a Composer constraint; `~2.3.0` needs `NODEJS_VERSION=24` |
 | `SYMFONY_VERSION` | `7.4.*` | also accepts `6.4.*` |
 | `PHP_VERSION` | `8.3` | Sylius's dev dependencies do not support 8.4 yet |
 | `FRANKENPHP_VERSION` | `1.12.4` | |
